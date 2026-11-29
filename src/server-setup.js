@@ -210,6 +210,14 @@ async function setupServer(guild) {
     }
   }
 
+  const ownerRole = roles.get("Owner");
+  if (ownerRole) {
+    const ownerMember = await guild.members.fetch(guild.ownerId);
+    if (!ownerMember.roles.cache.has(ownerRole.id)) {
+      await ownerMember.roles.add(ownerRole, "Assign Karen Flight server owner role");
+    }
+  }
+
   return { rolesCreated, categoriesCreated, channelsCreated, channelsUpdated };
 }
 
