@@ -177,6 +177,79 @@ function attach(client) {
   client.on("interactionCreate", async interaction => {
     if (!interaction.inGuild()) return;
 
+
+    if (interaction.isChatInputCommand() && interaction.commandName === "setup-co-owner") {
+      if (interaction.user.id !== interaction.guild.ownerId) {
+        return interaction.reply({ content: "Only the server owner can run this command.", ephemeral: true });
+      }
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        await interaction.guild.roles.fetch();
+        await interaction.guild.channels.fetch();
+
+        const quickRoles = [
+          { name: "Co-Owner", color: 0xC6A66A },
+          { name: "Pilot", color: 0x3977C3 },
+          { name: "Co-Pilot", color: 0x5796C9 },
+          { name: "Cabin Crew", color: 0xD18AAB }
+        ];
+
+        const roles = new Map();
+        const createdRoles = [];
+        for (const def of quickRoles) {
+          const existed = interaction.guild.roles.cache.find(role => role.name === def.name);
+          const role = await ensureRole(interaction.guild, def);
+          roles.set(def.name, role);
+          if (!existed) createdRoles.push(def.name);
+        }
+
+        const access = ["Owner", "Co-Owner"];
+        const overwrites = [
+          { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
+          ...access.map(name => {
+            const role = interaction.guild.roles.cache.find(item => item.name === name) || roles.get(name);
+            return { id: role.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] };
+          })
+        ];
+
+        let category = interaction.guild.channels.cache.find(channel =>
+          channel.type === ChannelType.GuildCategory && channel.name === "『 CO-OWNER 』"
+        );
+        if (!category) {
+          category = await interaction.guild.channels.create({
+            name: "『 CO-OWNER 』",
+            type: ChannelType.GuildCategory,
+            permissionOverwrites: overwrites,
+            reason: "Create private Co-Owner area"
+          });
+        } else {
+          await category.permissionOverwrites.set(overwrites, "Update Co-Owner area permissions");
+        }
+
+        let room = interaction.guild.channels.cache.find(channel =>
+          channel.type === ChannelType.GuildText && channel.name === "『co-owner-room』" && channel.parentId === category.id
+        );
+        if (!room) {
+          room = await interaction.guild.channels.create({
+            name: "『co-owner-room』",
+            type: ChannelType.GuildText,
+            parent: category.id,
+            permissionOverwrites: overwrites,
+            reason: "Create private Co-Owner room"
+          });
+        } else {
+          await room.permissionOverwrites.set(overwrites, "Update Co-Owner room permissions");
+        }
+
+        return interaction.editReply(
+          "Done. Created or checked these roles: Co-Owner, Pilot, Co-Pilot, Cabin Crew. Private room ready: 『co-owner-room』 (Owner and Co-Owner only)."
+        );
+      } catch (error) {
+        console.error("Co-Owner setup failed:", error);
+        return interaction.editReply("Setup failed. Make sure the bot has Manage Roles and Manage Channels, and its role is above the roles it needs to create.");
+      }
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === "setup-server") {
       if (interaction.user.id !== interaction.guild.ownerId) {
         return interaction.reply({ content: "Only the server owner can run this command.", ephemeral: true });
