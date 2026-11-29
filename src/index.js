@@ -458,6 +458,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
+require("./server-setup")(client);
+
 client.login(process.env.DISCORD_TOKEN);
 
 client.on(Events.InteractionCreate, async (interaction) => {
