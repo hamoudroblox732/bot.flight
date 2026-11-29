@@ -9,6 +9,7 @@ const {
 
 const ROLE_DEFINITIONS = [
   { name: "Owner", color: 0xD6B56D, permissions: [PermissionFlagsBits.Administrator] },
+  { name: "Co-Owner", color: 0xC6A66A },
   { name: "Unverified", color: 0x777777 },
   { name: "Verified", color: 0xA3A785 },
   { name: "Administration", color: 0xB84A4A, permissions: [PermissionFlagsBits.ManageMessages] },
@@ -43,6 +44,7 @@ const ROLE_DEFINITIONS = [
 ];
 
 const CATEGORIES = [
+{ name:"『 CO-OWNER 』",access:["Owner","Co-Owner"],channels:[{name:"『co-owner-room』",type:"text"}]},
 { name:"『 VERIFICATION 』",access:"verification",channels:[{name:"『verify』",type:"text"}]},
 { name:"『 NEWS 』",access:"news",channels:[{name:"『news』",type:"text"},{name:"『announcements』",type:"text"}]},
 { name:"『 COMMUNITY 』",access:"verified",channels:[{name:"『general-chat』",type:"text"},{name:"『feedback』",type:"text"},{name:"『suggestions』",type:"text"},{name:"『media』",type:"text"}]},
@@ -59,7 +61,7 @@ const CATEGORIES = [
 { name:"『 STAFF LOUNGE 』",access:"staff",channels:[{name:"『staff-chat』",type:"text"},{name:"『staff-voice』",type:"voice"}]}
 ];
 
-const STAFF_ROLE_NAMES = ["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Chief Human Resources Officer","Head of Flight Operations","Head of Cabin Crew","Head of Ground Operations","Head of ATC","Pilot","First Officer","Cabin Crew","Ground Crew","ATC","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Stage 1 Trainee","Stage 2 Trainee","Stage 3 Trainee"];
+const STAFF_ROLE_NAMES = ["Owner","Co-Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Chief Human Resources Officer","Head of Flight Operations","Head of Cabin Crew","Head of Ground Operations","Head of ATC","Pilot","First Officer","Cabin Crew","Ground Crew","ATC","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Stage 1 Trainee","Stage 2 Trainee","Stage 3 Trainee"];
 
 async function ensureRole(guild, def) {
   let role = guild.roles.cache.find(r => r.name === def.name);
