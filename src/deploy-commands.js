@@ -12,6 +12,7 @@ if (missing.length) {
 
 const commands = [
   new SlashCommandBuilder().setName("setup-server").setDescription("Create the Karen Flight roles, categories, channels, and permissions").setDMPermission(false).toJSON(),
+  new SlashCommandBuilder().setName("setup-co-owner").setDescription("Create Co-Owner, Pilot, Co-Pilot, Cabin Crew roles and private Co-Owner room").setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("delete-server-channels").setDescription("Delete all manageable server channels after confirmation").setDMPermission(false).toJSON(),
 
   new SlashCommandBuilder().setName("admin-channel-permissions").setDescription("تعديل صلاحيات الإدارة والرياكشنات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON(),
