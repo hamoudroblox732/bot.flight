@@ -25,7 +25,7 @@ if (missing.length) {
 }
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds]
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
 });
 
 const ROLE_DEFINITIONS = [
