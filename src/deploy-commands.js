@@ -11,6 +11,9 @@ if (missing.length) {
 }
 
 const commands = [
+  new SlashCommandBuilder().setName("setup-server").setDescription("Create the Karen Flight roles, categories, channels, and permissions").setDMPermission(false).toJSON(),
+  new SlashCommandBuilder().setName("delete-server-channels").setDescription("Delete all manageable server channels after confirmation").setDMPermission(false).toJSON(),
+
   new SlashCommandBuilder().setName("admin-channel-permissions").setDescription("تعديل صلاحيات الإدارة والرياكشنات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("application-panel").setDescription("إرسال لوحة التقديمات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("ticket-panel").setDescription("إرسال لوحة فتح التكتات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON()
