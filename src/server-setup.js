@@ -43,59 +43,23 @@ const ROLE_DEFINITIONS = [
 ];
 
 const CATEGORIES = [
-  {
-    name: "『 VERIFICATION 』",
-    access: "verification",
-    channels: [{ name: "『verify』", type: "text" }]
-  },
-  {
-    name: "『 NEWS 』",
-    access: "news",
-    channels: [{ name: "『news』", type: "text" }]
-  },
-  {
-    name: "『 COMMUNITY 』",
-    access: "verified",
-    channels: [
-      { name: "『general-chat』", type: "text" },
-      { name: "『feedback』", type: "text" },
-      { name: "『suggestions』", type: "text" }
-    ]
-  },
-  {
-    name: "『 FLIGHTS 』",
-    access: "verified",
-    channels: [
-      { name: "『flights』", type: "text" },
-      { name: "『flight-chat』", type: "text" }
-    ]
-  },
-  {
-    name: "『 TICKETS 』",
-    access: "verified",
-    channels: [{ name: "『tickets』", type: "text" }]
-  },
-  {
-    name: "『 STAFF & TRAINING 』",
-    access: "staff",
-    channels: [
-      { name: "『staff-chat』", type: "text" },
-      { name: "『stage-1』", type: "voice" },
-      { name: "『stage-2』", type: "voice" },
-      { name: "『stage-3』", type: "voice" }
-    ]
-  }
+{ name:"『 VERIFICATION 』",access:"verification",channels:[{name:"『verify』",type:"text"}]},
+{ name:"『 NEWS 』",access:"news",channels:[{name:"『news』",type:"text"},{name:"『announcements』",type:"text"}]},
+{ name:"『 COMMUNITY 』",access:"verified",channels:[{name:"『general-chat』",type:"text"},{name:"『feedback』",type:"text"},{name:"『suggestions』",type:"text"},{name:"『media』",type:"text"}]},
+{ name:"『 FLIGHTS 』",access:"verified",channels:[{name:"『flight-board』",type:"text"},{name:"『flight-chat』",type:"text"},{name:"『flight-photos』",type:"text"}]},
+{ name:"『 TICKETS 』",access:"verified",channels:[{name:"『tickets』",type:"text"}]},
+{ name:"『 MANAGEMENT 』",access:["Owner","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Chief Human Resources Officer"],channels:[{name:"『management-chat』",type:"text"},{name:"『management-notes』",type:"text"},{name:"『staff-reports』",type:"text"},{name:"『staff-decisions』",type:"text"}]},
+{ name:"『 ADMINISTRATION 』",access:["Owner","Administration"],channels:[{name:"『admin-chat』",type:"text"},{name:"『admin-logs』",type:"text"},{name:"『admin-reports』",type:"text"},{name:"『admin-commands』",type:"text"}]},
+{ name:"『 PILOT OPERATIONS 』",access:["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Head of Flight Operations","Pilot","First Officer","Pilot Instructor"],channels:[{name:"『pilot-chat』",type:"text"},{name:"『pilot-notices』",type:"text"},{name:"『flight-planning』",type:"text"},{name:"『pilot-reports』",type:"text"},{name:"『pilot-lounge』",type:"voice"}]},
+{ name:"『 CABIN CREW 』",access:["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Head of Cabin Crew","Cabin Crew","Cabin Crew Instructor"],channels:[{name:"『cabin-chat』",type:"text"},{name:"『cabin-notices』",type:"text"},{name:"『cabin-reports』",type:"text"},{name:"『cabin-lounge』",type:"voice"}]},
+{ name:"『 GROUND OPERATIONS 』",access:["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Head of Ground Operations","Ground Crew","Ground Crew Instructor"],channels:[{name:"『ground-chat』",type:"text"},{name:"『ground-notices』",type:"text"},{name:"『ground-reports』",type:"text"},{name:"『ground-lounge』",type:"voice"}]},
+{ name:"『 ATC OPERATIONS 』",access:["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Head of ATC","ATC","ATC Instructor"],channels:[{name:"『atc-chat』",type:"text"},{name:"『atc-notices』",type:"text"},{name:"『atc-reports』",type:"text"},{name:"『atc-control』",type:"voice"}]},
+{ name:"『 TRAINING CENTER 』",access:["Owner","Administration","Management","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee","Stage 1 Trainee","Stage 2 Trainee","Stage 3 Trainee"],channels:[{name:"『training-chat』",type:"text"},{name:"『training-announcements』",type:"text"},{name:"『training-results』",type:"text"},{name:"『stage-1』",type:"voice"},{name:"『stage-2』",type:"voice"},{name:"『stage-3』",type:"voice"}]},
+{ name:"『 TRAINEE ROOMS 』",access:["Owner","Administration","Management","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee"],channels:[{name:"『pilot-trainees』",type:"text"},{name:"『cabin-trainees』",type:"text"},{name:"『ground-trainees』",type:"text"},{name:"『atc-trainees』",type:"text"}]},
+{ name:"『 STAFF LOUNGE 』",access:"staff",channels:[{name:"『staff-chat』",type:"text"},{name:"『staff-voice』",type:"voice"}]}
 ];
 
-const STAFF_ROLE_NAMES = [
-  "Owner", "Administration", "Management", "Chief Executive Officer",
-  "Deputy CEO", "Chief Operating Officer", "Chief Human Resources Officer",
-  "Head of Flight Operations", "Head of Cabin Crew", "Head of Ground Operations",
-  "Head of ATC", "Pilot", "First Officer", "Cabin Crew", "Ground Crew", "ATC",
-  "Pilot Trainee", "Cabin Crew Trainee", "Ground Crew Trainee", "ATC Trainee",
-  "Pilot Instructor", "Cabin Crew Instructor", "Ground Crew Instructor", "ATC Instructor",
-  "Stage 1 Trainee", "Stage 2 Trainee", "Stage 3 Trainee"
-];
+const STAFF_ROLE_NAMES = ["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Chief Human Resources Officer","Head of Flight Operations","Head of Cabin Crew","Head of Ground Operations","Head of ATC","Pilot","First Officer","Cabin Crew","Ground Crew","ATC","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Stage 1 Trainee","Stage 2 Trainee","Stage 3 Trainee"];
 
 async function ensureRole(guild, def) {
   let role = guild.roles.cache.find(r => r.name === def.name);
@@ -112,39 +76,16 @@ async function ensureRole(guild, def) {
 }
 
 function categoryOverwrites(guild, roles, access) {
-  const everyone = guild.roles.everyone.id;
-  const unverified = roles.get("Unverified")?.id;
-  const verified = roles.get("Verified")?.id;
-  const overwrites = [{ id: everyone, deny: [PermissionFlagsBits.ViewChannel] }];
-
-  if (access === "verification" || access === "news") {
-    overwrites[0].allow = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory];
-    if (access === "news") overwrites[0].deny.push(PermissionFlagsBits.SendMessages);
-    if (unverified) overwrites.push({
-      id: unverified,
-      allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
-      deny: access === "news" ? [PermissionFlagsBits.SendMessages] : []
-    });
-    if (verified) overwrites.push({
-      id: verified,
-      allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages]
-    });
-  } else if (access === "verified") {
-    if (verified) overwrites.push({
-      id: verified,
-      allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
-    });
-  } else {
-    for (const name of STAFF_ROLE_NAMES) {
-      const role = roles.get(name);
-      if (role) overwrites.push({
-        id: role.id,
-        allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.Connect, PermissionFlagsBits.Speak]
-      });
-    }
-  }
-
+ const overwrites=[{id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]}];
+ if(access==="verification"||access==="news"){
+  overwrites[0].allow=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory];
+  if(access==="news") overwrites[0].deny.push(PermissionFlagsBits.SendMessages);
+  for(const name of ["Unverified","Verified"]){const role=roles.get(name);if(role)overwrites.push({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory],deny:access==="news"&&name==="Unverified"?[PermissionFlagsBits.SendMessages]:[]});}
   return overwrites;
+ }
+ const allowed=Array.isArray(access)?access:access==="staff"?STAFF_ROLE_NAMES:["Verified"];
+ for(const name of allowed){const role=roles.get(name);if(role)overwrites.push({id:role.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.SendMessages,PermissionFlagsBits.Connect,PermissionFlagsBits.Speak]});}
+ return overwrites;
 }
 
 async function setupServer(guild) {
