@@ -9,7 +9,6 @@ const {
 
 const ROLE_DEFINITIONS = [
   { name: "Owner", color: 0xD6B56D, permissions: [PermissionFlagsBits.Administrator] },
-  { name: "Co-Owner", color: 0xC6A66A },
   { name: "Unverified", color: 0x777777 },
   { name: "Verified", color: 0xA3A785 },
   { name: "Administration", color: 0xB84A4A, permissions: [PermissionFlagsBits.ManageMessages] },
@@ -24,6 +23,7 @@ const ROLE_DEFINITIONS = [
   { name: "Head of ATC", color: 0x4B9CA8 },
   { name: "Pilot", color: 0x3977C3 },
   { name: "First Officer", color: 0x5796C9 },
+  { name: "Co-Pilot", color: 0x5796C9 },
   { name: "Cabin Crew", color: 0xD18AAB },
   { name: "Ground Crew", color: 0x58A58C },
   { name: "ATC", color: 0x4B9CA8 },
@@ -44,7 +44,6 @@ const ROLE_DEFINITIONS = [
 ];
 
 const CATEGORIES = [
-{ name:"『 CO-OWNER 』",access:["Owner","Co-Owner"],channels:[{name:"『co-owner-room』",type:"text"}]},
 { name:"『 VERIFICATION 』",access:"verification",channels:[{name:"『verify』",type:"text"}]},
 { name:"『 NEWS 』",access:"news",channels:[{name:"『news』",type:"text"},{name:"『announcements』",type:"text"}]},
 { name:"『 COMMUNITY 』",access:"verified",channels:[{name:"『general-chat』",type:"text"},{name:"『feedback』",type:"text"},{name:"『suggestions』",type:"text"},{name:"『media』",type:"text"}]},
@@ -61,7 +60,7 @@ const CATEGORIES = [
 { name:"『 STAFF LOUNGE 』",access:"staff",channels:[{name:"『staff-chat』",type:"text"},{name:"『staff-voice』",type:"voice"}]}
 ];
 
-const STAFF_ROLE_NAMES = ["Owner","Co-Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Chief Human Resources Officer","Head of Flight Operations","Head of Cabin Crew","Head of Ground Operations","Head of ATC","Pilot","First Officer","Cabin Crew","Ground Crew","ATC","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Stage 1 Trainee","Stage 2 Trainee","Stage 3 Trainee"];
+const STAFF_ROLE_NAMES = ["Owner","Administration","Management","Chief Executive Officer","Deputy CEO","Chief Operating Officer","Chief Human Resources Officer","Head of Flight Operations","Head of Cabin Crew","Head of Ground Operations","Head of ATC","Pilot","First Officer","Cabin Crew","Ground Crew","ATC","Pilot Trainee","Cabin Crew Trainee","Ground Crew Trainee","ATC Trainee","Pilot Instructor","Cabin Crew Instructor","Ground Crew Instructor","ATC Instructor","Stage 1 Trainee","Stage 2 Trainee","Stage 3 Trainee"];
 
 async function ensureRole(guild, def) {
   let role = guild.roles.cache.find(r => r.name === def.name);
@@ -178,113 +177,33 @@ function attach(client) {
     if (!interaction.inGuild()) return;
 
 
-    if (interaction.isChatInputCommand() && interaction.commandName === "setup-co-owner") {
+    if (interaction.isChatInputCommand() && interaction.commandName === "setup-co-pilot") {
       if (interaction.user.id !== interaction.guild.ownerId) {
         return interaction.reply({ content: "Only the server owner can run this command.", ephemeral: true });
       }
       await interaction.deferReply({ ephemeral: true });
       try {
         await interaction.guild.roles.fetch();
-        await interaction.guild.channels.fetch();
 
         const quickRoles = [
-          { name: "Co-Owner", color: 0xC6A66A },
           { name: "Pilot", color: 0x3977C3 },
           { name: "Co-Pilot", color: 0x5796C9 },
           { name: "Cabin Crew", color: 0xD18AAB }
         ];
 
-        const roles = new Map();
         const createdRoles = [];
         for (const def of quickRoles) {
           const existed = interaction.guild.roles.cache.find(role => role.name === def.name);
-          const role = await ensureRole(interaction.guild, def);
-          roles.set(def.name, role);
+          await ensureRole(interaction.guild, def);
           if (!existed) createdRoles.push(def.name);
         }
 
-        const access = ["Owner", "Co-Owner"];
-        const overwrites = [
-          { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-          ...access.map(name => {
-            const role = interaction.guild.roles.cache.find(item => item.name === name) || roles.get(name);
-            return { id: role.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.SendMessages] };
-          })
-        ];
-
-        let category = interaction.guild.channels.cache.find(channel =>
-          channel.type === ChannelType.GuildCategory && channel.name === "『 CO-OWNER 』"
-        );
-        if (!category) {
-          category = await interaction.guild.channels.create({
-            name: "『 CO-OWNER 』",
-            type: ChannelType.GuildCategory,
-            permissionOverwrites: overwrites,
-            reason: "Create private Co-Owner area"
-          });
-        } else {
-          await category.permissionOverwrites.set(overwrites, "Update Co-Owner area permissions");
-        }
-
-        let room = interaction.guild.channels.cache.find(channel =>
-          channel.type === ChannelType.GuildText && channel.name === "『co-owner-room』" && channel.parentId === category.id
-        );
-        if (!room) {
-          room = await interaction.guild.channels.create({
-            name: "『co-owner-room』",
-            type: ChannelType.GuildText,
-            parent: category.id,
-            permissionOverwrites: overwrites,
-            reason: "Create private Co-Owner room"
-          });
-        } else {
-          await room.permissionOverwrites.set(overwrites, "Update Co-Owner room permissions");
-        }
-
-        // Add Unverified visibility rules without editing @everyone permissions.
-        const unverifiedRole = await ensureRole(interaction.guild, {
-          name: "Unverified",
-          color: 0x777777
-        });
-
-        const newsCategory = interaction.guild.channels.cache.find(channel =>
-          channel.type === ChannelType.GuildCategory && channel.name === "『 NEWS 』"
-        );
-        if (!newsCategory) {
-          throw new Error("The 『 NEWS 』 category was not found. Create it first using /setup-server.");
-        }
-
-        let rulesChannel = interaction.guild.channels.cache.find(channel =>
-          channel.type === ChannelType.GuildText &&
-          channel.name === "『rules』" &&
-          channel.parentId === newsCategory.id
-        );
-        if (!rulesChannel) {
-          rulesChannel = await interaction.guild.channels.create({
-            name: "『rules』",
-            type: ChannelType.GuildText,
-            parent: newsCategory.id,
-            reason: "Create public rules channel"
-          });
-        }
-
-        const visibleToUnverified = new Set(["『verify』", "『rules』", "『announcements』"]);
-        for (const channel of interaction.guild.channels.cache.values()) {
-          if (channel.id === interaction.guild.id) continue;
-          const canSee = channel.type === ChannelType.GuildText && visibleToUnverified.has(channel.name);
-          await channel.permissionOverwrites.edit(
-            unverifiedRole.id,
-            { ViewChannel: canSee },
-            { reason: "Limit Unverified visibility to verification, rules, and announcements" }
-          );
-        }
-
         return interaction.editReply(
-          "Done. Created or checked roles: Co-Owner, Pilot, Co-Pilot, Cabin Crew, and Unverified. Private Co-Owner room is ready. Unverified can only see 『verify』, 『rules』, and 『announcements』. Existing @everyone permissions were left unchanged."
+          `Done. Created or checked roles: Pilot, Co-Pilot, and Cabin Crew.\nNew roles created: ${createdRoles.length ? createdRoles.join(", ") : "None"}.`
         );
       } catch (error) {
-        console.error("Co-Owner setup failed:", error);
-        return interaction.editReply("Setup failed. Make sure the bot has Manage Roles and Manage Channels, and its role is above the roles it needs to create.");
+        console.error("Co-Pilot setup failed:", error);
+        return interaction.editReply("Setup failed. Make sure the bot has Manage Roles and its role is above the roles it needs to create.");
       }
     }
 
