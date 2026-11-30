@@ -241,8 +241,46 @@ function attach(client) {
           await room.permissionOverwrites.set(overwrites, "Update Co-Owner room permissions");
         }
 
+        // Add Unverified visibility rules without editing @everyone permissions.
+        const unverifiedRole = await ensureRole(interaction.guild, {
+          name: "Unverified",
+          color: 0x777777
+        });
+
+        const newsCategory = interaction.guild.channels.cache.find(channel =>
+          channel.type === ChannelType.GuildCategory && channel.name === "『 NEWS 』"
+        );
+        if (!newsCategory) {
+          throw new Error("The 『 NEWS 』 category was not found. Create it first using /setup-server.");
+        }
+
+        let rulesChannel = interaction.guild.channels.cache.find(channel =>
+          channel.type === ChannelType.GuildText &&
+          channel.name === "『rules』" &&
+          channel.parentId === newsCategory.id
+        );
+        if (!rulesChannel) {
+          rulesChannel = await interaction.guild.channels.create({
+            name: "『rules』",
+            type: ChannelType.GuildText,
+            parent: newsCategory.id,
+            reason: "Create public rules channel"
+          });
+        }
+
+        const visibleToUnverified = new Set(["『verify』", "『rules』", "『announcements』"]);
+        for (const channel of interaction.guild.channels.cache.values()) {
+          if (channel.id === interaction.guild.id) continue;
+          const canSee = channel.type === ChannelType.GuildText && visibleToUnverified.has(channel.name);
+          await channel.permissionOverwrites.edit(
+            unverifiedRole.id,
+            { ViewChannel: canSee },
+            { reason: "Limit Unverified visibility to verification, rules, and announcements" }
+          );
+        }
+
         return interaction.editReply(
-          "Done. Created or checked these roles: Co-Owner, Pilot, Co-Pilot, Cabin Crew. Private room ready: 『co-owner-room』 (Owner and Co-Owner only)."
+          "Done. Created or checked roles: Co-Owner, Pilot, Co-Pilot, Cabin Crew, and Unverified. Private Co-Owner room is ready. Unverified can only see 『verify』, 『rules』, and 『announcements』. Existing @everyone permissions were left unchanged."
         );
       } catch (error) {
         console.error("Co-Owner setup failed:", error);
