@@ -23,7 +23,6 @@ const ROLE_DEFINITIONS = [
   { name: "Head of ATC", color: 0x4B9CA8 },
   { name: "Pilot", color: 0x3977C3 },
   { name: "First Officer", color: 0x5796C9 },
-  { name: "Co-Pilot", color: 0x5796C9 },
   { name: "Cabin Crew", color: 0xD18AAB },
   { name: "Ground Crew", color: 0x58A58C },
   { name: "ATC", color: 0x4B9CA8 },
@@ -177,7 +176,7 @@ function attach(client) {
     if (!interaction.inGuild()) return;
 
 
-    if (interaction.isChatInputCommand() && interaction.commandName === "setup-co-pilot") {
+    if (interaction.isChatInputCommand() && interaction.commandName === "setup-first-officer") {
       if (interaction.user.id !== interaction.guild.ownerId) {
         return interaction.reply({ content: "Only the server owner can run this command.", ephemeral: true });
       }
@@ -187,7 +186,7 @@ function attach(client) {
 
         const quickRoles = [
           { name: "Pilot", color: 0x3977C3 },
-          { name: "Co-Pilot", color: 0x5796C9 },
+          { name: "First Officer", color: 0x5796C9 },
           { name: "Cabin Crew", color: 0xD18AAB }
         ];
 
@@ -199,10 +198,10 @@ function attach(client) {
         }
 
         return interaction.editReply(
-          `Done. Created or checked roles: Pilot, Co-Pilot, and Cabin Crew.\nNew roles created: ${createdRoles.length ? createdRoles.join(", ") : "None"}.`
+          `Done. Created or checked roles: Pilot, First Officer, and Cabin Crew.\nNew roles created: ${createdRoles.length ? createdRoles.join(", ") : "None"}.`
         );
       } catch (error) {
-        console.error("Co-Pilot setup failed:", error);
+        console.error("First Officer setup failed:", error);
         return interaction.editReply("Setup failed. Make sure the bot has Manage Roles and its role is above the roles it needs to create.");
       }
     }
