@@ -279,6 +279,56 @@ function attach(client) {
       }
     }
 
+    if (interaction.isChatInputCommand() && interaction.commandName === "admin-channel-permissions") {
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) &&
+          interaction.user.id !== interaction.guild.ownerId) {
+        return interaction.reply({ content: "You need Manage Server permission to run this command.", ephemeral: true });
+      }
+
+      await interaction.deferReply({ ephemeral: true });
+      await interaction.guild.channels.fetch();
+
+      const blockedPermissions = {
+        ManageChannels: false,
+        AddReactions: false,
+        CreatePublicThreads: false,
+        CreatePrivateThreads: false
+      };
+
+      let updated = 0;
+      let failed = 0;
+
+      for (const channel of interaction.guild.channels.cache.values()) {
+        if (!channel.permissionOverwrites) continue;
+
+        try {
+          const existingTargets = new Set(
+            [...channel.permissionOverwrites.cache.values()].map(overwrite => overwrite.id)
+          );
+          existingTargets.add(interaction.guild.roles.everyone.id);
+
+          for (const targetId of existingTargets) {
+            await channel.permissionOverwrites.edit(
+              targetId,
+              blockedPermissions,
+              { reason: "Karen Flight server-wide channel permission lockdown" }
+            );
+          }
+          updated++;
+        } catch (error) {
+          failed++;
+          console.error(`Could not update permissions for channel ${channel.id}:`, error);
+        }
+      }
+
+      return interaction.editReply(
+        "Server-wide channel permissions updated.\n" +
+        "Disabled in every manageable channel: Manage Channels, Add Reactions, Create Public Threads, and Create Private Threads.\n" +
+        `Channels updated: ${updated}. Failed: ${failed}.\n` +
+        "Administrator permissions still bypass channel restrictions."
+      );
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === "setup-server") {
       if (interaction.user.id !== interaction.guild.ownerId) {
         return interaction.reply({ content: "Only the server owner can run this command.", ephemeral: true });
