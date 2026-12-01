@@ -329,6 +329,109 @@ function attach(client) {
       );
     }
 
+    if (interaction.isChatInputCommand() && interaction.commandName === "sync-channel-role-permissions") {
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) &&
+          interaction.user.id !== interaction.guild.ownerId) {
+        return interaction.reply({ content: "You need Manage Server permission to run this command.", ephemeral: true });
+      }
+
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        await interaction.guild.roles.fetch();
+        await interaction.guild.channels.fetch();
+
+        const roles = new Map();
+        for (const def of ROLE_DEFINITIONS) {
+          const role = interaction.guild.roles.cache.find(item => item.name === def.name);
+          if (role) roles.set(def.name, role);
+        }
+
+        let categoriesUpdated = 0;
+        let channelsUpdated = 0;
+        let failed = 0;
+
+        for (const group of CATEGORIES) {
+          const category = interaction.guild.channels.cache.find(channel =>
+            channel.type === ChannelType.GuildCategory && channel.name === group.name
+          );
+          if (!category) continue;
+
+          const overwrites = categoryOverwrites(interaction.guild, roles, group.access);
+          try {
+            await category.permissionOverwrites.set(overwrites, "Sync channel permissions by staff role");
+            categoriesUpdated++;
+          } catch (error) {
+            failed++;
+            console.error(`Could not sync category ${category.id}:`, error);
+          }
+
+          for (const channel of interaction.guild.channels.cache.filter(item => item.parentId === category.id).values()) {
+            try {
+              await channel.permissionOverwrites.set(overwrites, "Sync channel permissions by staff role");
+              channelsUpdated++;
+            } catch (error) {
+              failed++;
+              console.error(`Could not sync channel ${channel.id}:`, error);
+            }
+          }
+        }
+
+        const firstOfficerCategory = interaction.guild.channels.cache.find(channel =>
+          channel.type === ChannelType.GuildCategory && channel.name === "『 FIRST OFFICER 』"
+        );
+        if (firstOfficerCategory) {
+          const allowedNames = [
+            "Owner", "Administration", "Management", "Chief Executive Officer",
+            "Deputy CEO", "Chief Operating Officer", "Head of Flight Operations",
+            "First Officer", "Pilot Instructor"
+          ];
+          const overwrites = [
+            { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] }
+          ];
+          for (const name of allowedNames) {
+            const role = roles.get(name);
+            if (role) overwrites.push({
+              id: role.id,
+              allow: [
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.ReadMessageHistory,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.Connect,
+                PermissionFlagsBits.Speak
+              ]
+            });
+          }
+
+          try {
+            await firstOfficerCategory.permissionOverwrites.set(overwrites, "Sync First Officer permissions");
+            categoriesUpdated++;
+          } catch (error) {
+            failed++;
+            console.error("Could not sync First Officer category:", error);
+          }
+
+          for (const channel of interaction.guild.channels.cache.filter(item => item.parentId === firstOfficerCategory.id).values()) {
+            try {
+              await channel.permissionOverwrites.set(overwrites, "Sync First Officer room permissions");
+              channelsUpdated++;
+            } catch (error) {
+              failed++;
+              console.error(`Could not sync First Officer room ${channel.id}:`, error);
+            }
+          }
+        }
+
+        return interaction.editReply(
+          "Role-based channel permissions sync finished.\n" +
+          `Categories updated: ${categoriesUpdated}. Channels updated: ${channelsUpdated}. Failed: ${failed}.\n` +
+          "This replaces existing permission overwrites in the matched departments with the configured role access."
+        );
+      } catch (error) {
+        console.error("Role permission sync failed:", error);
+        return interaction.editReply("Permission sync failed. Check the bot's Manage Channels permission.");
+      }
+    }
+
     if (interaction.isChatInputCommand() && interaction.commandName === "setup-server") {
       if (interaction.user.id !== interaction.guild.ownerId) {
         return interaction.reply({ content: "Only the server owner can run this command.", ephemeral: true });
