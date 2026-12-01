@@ -182,8 +182,15 @@ async function processApplication(client, payload) {
   const ageText = getField(responses, ["Age", "Your age", "العمر"]);
   const playtimeText = getField(responses, ["PTFS playtime", "Playtime", "minutes played", "وقت اللعب"]);
   const voiceText = getField(responses, ["voice call", "voice chat", "voice availability", "المكالمات الصوتية"]);
-  const activityText = getField(responses, ["activity", "availability rating", "8/8", "التفاعل"]);
-  const arabicText = getField(responses, ["Arabic", "understand Arabic", "اللغة العربية"]);
+  const activityText = getField(responses, ["How active are you in PTFS and Discord", "activity", "availability rating", "التفاعل"]);
+  const arabicText = getField(responses, ["Are you aware that Karen Flight is an Arabic and English-speaking server", "understand Arabic", "اللغة العربية"]);
+  const aviationAnswers = {
+    holdShortRunway27: getField(responses, ["You are instructed by ATC to hold short of Runway 27"]),
+    stopDuringTakeoff: getField(responses, ["During takeoff, ATC instructs you to stop immediately"]),
+    runwayCenterlineFinal: getField(responses, ["You notice that your aircraft is not aligned with the runway centerline during final approach"]),
+    firstOfficerResponsibility: getField(responses, ["What is the main responsibility of a First Officer during a flight"]),
+    unclearATCInstruction: getField(responses, ["ATC gives you an instruction that you did not understand"])
+  };
 
   const age = parseNumber(ageText);
   const minutes = parseNumber(playtimeText);
@@ -201,14 +208,21 @@ async function processApplication(client, payload) {
   if (!Number.isFinite(minutes)) failures.push("تعذر التحقق من دقائق لعب PTFS.");
   else if (minutes < 500) failures.push("وقت لعب PTFS أقل من 500 دقيقة.");
   if (!Number.isFinite(activity)) failures.push("تعذر التحقق من تقييم النشاط.");
-  else if (activity !== 8) failures.push("تقييم النشاط ليس 8/8.");
+  else if (activity < 8 || activity > 10) failures.push("تقييم النشاط أقل من 8/10.");
   if (!voiceText || isNo(voiceText) || !isYes(voiceText)) failures.push("شرط المشاركة في المكالمات الصوتية غير مستوفى أو غير واضح.");
   if (!arabicText || isNo(arabicText) || !isYes(arabicText)) failures.push("فهم اللغة العربية غير مثبت في الإجابة.");
+
+  const missingAviationAnswers = Object.values(aviationAnswers).some(value => !value);
+  if (!missingAviationAnswers && !failures.length) {
+    // Only the five flight-knowledge answers are sent to the AI service.
+  } else if (missingAviationAnswers) {
+    failures.push("تعذر العثور على إجابة واحدة أو أكثر من أسئلة الطيران الخمسة؛ يلزم مراجعة النموذج.");
+  }
 
   let ai = null;
   if (!failures.length) {
     try {
-      ai = await evaluateWithAI(responses);
+      ai = await evaluateWithAI(aviationAnswers);
     } catch (error) {
       console.error("AI evaluation unavailable:", error);
       await sendResult(
