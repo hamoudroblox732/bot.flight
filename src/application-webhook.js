@@ -109,6 +109,34 @@ async function sendDecisionDM(client, applicantId, resultEmbed) {
   }
 }
 
+async function assignAcceptedPilotRoles(client, applicantId) {
+  const guildId = process.env.GUILD_ID;
+  const guild = guildId
+    ? await client.guilds.fetch(guildId).catch(() => null)
+    : client.guilds.cache.first();
+
+  if (!guild) throw new Error("Application guild could not be found.");
+  if (!/^\\d{15,22}$/.test(applicantId || "")) {
+    throw new Error("Applicant Discord ID is missing or invalid.");
+  }
+
+  await guild.roles.fetch();
+  const pilotTraineeRole = guild.roles.cache.find(role => role.name === "Pilot Trainee");
+  const stageOneRole = guild.roles.cache.find(role => role.name === "Stage 1 Trainee");
+
+  if (!pilotTraineeRole || !stageOneRole) {
+    throw new Error("Required roles are missing: Pilot Trainee and/or Stage 1 Trainee.");
+  }
+
+  const member = await guild.members.fetch(applicantId);
+  await member.roles.add(
+    [pilotTraineeRole.id, stageOneRole.id],
+    "Karen Flight pilot application accepted"
+  );
+
+  return ["Pilot Trainee", "Stage 1 Trainee"];
+}
+
 async function sendResultsChannel(client, applicantId, resultEmbed) {
   const guildId = process.env.GUILD_ID;
   const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : client.guilds.cache.first();
@@ -273,7 +301,30 @@ async function processApplication(client, payload) {
   };
   await sendSubmissionDM(client, applicantId);
   await wait(180000);
+
+  let finalDecision = decision;
+  if (status === "Application Accepted") {
+    try {
+      const assignedRoles = await assignAcceptedPilotRoles(client, applicantId);
+      resultEmbed.fields = resultEmbed.fields.filter(field => field.name !== "Next Step");
+      resultEmbed.fields.push({
+        name: "Assigned Roles",
+        value: assignedRoles.join("\\n")
+      });
+    } catch (error) {
+      console.error("Could not assign accepted pilot roles:", error);
+      finalDecision = "مراجعة إدارية - تعذر منح الرتب";
+      resultEmbed.color = 0xD6A84B;
+      resultEmbed.title = "Karen Flight | Application Under Review";
+      resultEmbed.fields = resultEmbed.fields.filter(field => field.name !== "Next Step");
+      resultEmbed.fields.push({
+        name: "Reason",
+        value: "Your application was approved, but the required Discord roles could not be assigned automatically. Management needs to review your roles."
+      });
+    }
+  }
+
   await sendDecisionDM(client, applicantId, resultEmbed);
   await sendResultsChannel(client, applicantId, resultEmbed);
-  console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision, score: ai ? ai.score : null }));
+  console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision, score: ai ? ai.score : null }));
 }
