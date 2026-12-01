@@ -38,50 +38,45 @@ function isNo(value) {
   return ["no", "n", "لا", "غير متاح", "ما اقدر", "لا استطيع", "unavailable", "do not understand", "ما افهم", "لا افهم"].some(x => v.includes(normalize(x)));
 }
 
-async function evaluateWithAI(responses) {
+async function evaluateWithAI(applicationData) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY is missing.");
-
   const system = [
-    "You are an assistant evaluating a virtual airline pilot application for a Roblox/PTFS community, not a real-world pilot licence or employment.",
-    "Evaluate only the applicant's answers to the five flight operations questions. Ignore age, identity, contact details, playtime, and all other personal data.",
-    "Use this answer key:",
+    "You are reviewing an application for a Roblox/PTFS virtual airline community, not a real-world pilot licence.",
+    "Evaluate the five flight-operation answers using this answer key, accepting equivalent wording and safe reasonable answers:",
     "1. Hold short RWY 27: stop before the runway holding point and wait for further clearance.",
-    "2. ATC says stop immediately during takeoff: comply and stop if safe.",
-    "3. Not aligned with the centerline on final: correct if safe or go around when necessary.",
+    "2. ATC says stop immediately during takeoff: comply and stop when safe.",
+    "3. Not aligned with runway centerline on final: correct if safe or go around when needed.",
     "4. First Officer: assist the Captain and monitor flight operations.",
     "5. Unclear ATC instruction: ask ATC to repeat or clarify.",
-    "Accept equivalent wording and reasonable safe answers. Do not require exact wording. Do not infer dishonesty or AI use. If a question cannot be confidently identified, mark it unclear rather than inventing an answer.",
-    "Return JSON only with: score (integer 0-10), recommendation ('pass','review','fail'), reasons (array of short strings), question_feedback (array of five short strings).",
-    "Use 'pass' for strong and safe understanding, 'review' for mixed/unclear answers, and 'fail' for materially unsafe or incorrect answers. Never treat this as proof of real aviation competence."
+    "Also review remaining answers for effort, consistency, experience, weekly availability, motivation, and agreement responses. Do not fail someone merely for grammar, short valid wording, lack of previous airline experience, or writing style.",
+    "Hard eligibility rules are handled separately. Do not invent requirements or infer dishonesty, AI use, or real-world skill.",
+    "Use pass when flight answers are substantially correct and remaining answers are reasonable; review when information is unclear, incomplete, or contradictory; fail only for clearly materially unsafe or incorrect flight answers.",
+    "Return JSON only: score (integer 0-10 for flight answers), recommendation ('pass','review','fail'), reasons (short array), question_feedback (array of five short strings), other_answers_summary (short array)."
   ].join("\n");
-
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
+    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: AI_MODEL,
       temperature: 0.1,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
-        { role: "user", content: JSON.stringify(responses) }
+        { role: "user", content: JSON.stringify(applicationData) }
       ]
     })
   });
-
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error?.message || `OpenAI API error ${response.status}`);
-  const raw = body.choices?.[0]?.message?.content;
+  if (!response.ok) throw new Error((body.error && body.error.message) || ("OpenAI API error " + response.status));
+  const raw = body.choices && body.choices[0] && body.choices[0].message && body.choices[0].message.content;
   if (!raw) throw new Error("OpenAI returned an empty evaluation.");
   const result = JSON.parse(raw);
   result.score = Math.max(0, Math.min(10, Math.round(Number(result.score) || 0)));
   if (!["pass", "review", "fail"].includes(result.recommendation)) result.recommendation = "review";
   if (!Array.isArray(result.reasons)) result.reasons = [];
   if (!Array.isArray(result.question_feedback)) result.question_feedback = [];
+  if (!Array.isArray(result.other_answers_summary)) result.other_answers_summary = [];
   return result;
 }
 
@@ -177,12 +172,12 @@ module.exports = function startApplicationWebhook(client) {
 };
 
 async function processApplication(client, payload) {
-  const responses = payload.responses;
+  const responses = payload.responses || {};
   const applicantId = getField(responses, ["Discord User ID", "Discord ID", "User ID"]);
   const ageText = getField(responses, ["Age", "Your age", "العمر"]);
-  const playtimeText = getField(responses, ["PTFS playtime", "Playtime", "minutes played", "وقت اللعب"]);
-  const voiceText = getField(responses, ["voice call", "voice chat", "voice availability", "المكالمات الصوتية"]);
-  const activityText = getField(responses, ["How active are you in PTFS and Discord", "activity", "availability rating", "التفاعل"]);
+  const playtimeText = getField(responses, ["How many minutes of playtime do you have in PTFS", "PTFS playtime", "Playtime", "minutes played", "وقت اللعب"]);
+  const voiceText = getField(responses, ["Are you able to join voice calls during flights and training sessions", "voice call", "voice chat", "voice availability"]);
+  const activityText = getField(responses, ["How active are you in PTFS and Discord", "activity", "التفاعل"]);
   const arabicText = getField(responses, ["Are you aware that Karen Flight is an Arabic and English-speaking server", "understand Arabic", "اللغة العربية"]);
   const aviationAnswers = {
     holdShortRunway27: getField(responses, ["You are instructed by ATC to hold short of Runway 27"]),
@@ -196,73 +191,83 @@ async function processApplication(client, payload) {
   const minutes = parseNumber(playtimeText);
   const activity = parseNumber(activityText);
   const blacklist = (process.env.BLACKLIST_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
-
   if (applicantId && blacklist.includes(applicantId)) {
     console.log("Blacklisted application ignored.");
     return;
   }
 
-  const failures = [];
-  if (!Number.isFinite(age)) failures.push("تعذر التحقق من العمر من إجابة النموذج.");
-  else if (age < 12) failures.push("العمر أقل من 12 سنة.");
-  if (!Number.isFinite(minutes)) failures.push("تعذر التحقق من دقائق لعب PTFS.");
-  else if (minutes < 500) failures.push("وقت لعب PTFS أقل من 500 دقيقة.");
-  if (!Number.isFinite(activity)) failures.push("تعذر التحقق من تقييم النشاط.");
-  else if (activity < 8 || activity > 10) failures.push("تقييم النشاط أقل من 8/10.");
-  if (!voiceText || isNo(voiceText) || !isYes(voiceText)) failures.push("شرط المشاركة في المكالمات الصوتية غير مستوفى أو غير واضح.");
-  if (!arabicText || isNo(arabicText) || !isYes(arabicText)) failures.push("فهم اللغة العربية غير مثبت في الإجابة.");
+  const hardFailures = [];
+  const reviewNotes = [];
+  if (!Number.isFinite(age)) reviewNotes.push("العمر غير واضح ويحتاج تحقق الإدارة.");
+  else if (age < 12) hardFailures.push("العمر أقل من الحد الأدنى (12 سنة).");
+  if (!Number.isFinite(minutes)) reviewNotes.push("دقائق لعب PTFS غير واضحة وتحتاج تحقق الإدارة.");
+  else if (minutes < 500) hardFailures.push("وقت لعب PTFS أقل من 500 دقيقة.");
+  if (!Number.isFinite(activity)) reviewNotes.push("تقييم النشاط غير واضح.");
+  else if (activity < 8) hardFailures.push("تقييم النشاط أقل من 8/10.");
+  if (!voiceText) reviewNotes.push("لم يتم العثور على إجابة توفر المكالمات الصوتية.");
+  else if (isNo(voiceText)) hardFailures.push("المتقدم ذكر أنه لا يستطيع الانضمام للمكالمات الصوتية.");
+  else if (!isYes(voiceText)) reviewNotes.push("إجابة المكالمات الصوتية غير واضحة.");
+  if (!arabicText) reviewNotes.push("لم يتم العثور على إجابة شرط فهم العربية.");
+  else if (isNo(arabicText)) hardFailures.push("المتقدم لا يفهم العربية.");
+  else if (!isYes(arabicText)) reviewNotes.push("إجابة فهم العربية غير واضحة.");
 
-  const missingAviationAnswers = Object.values(aviationAnswers).some(value => !value);
-  if (!missingAviationAnswers && !failures.length) {
-    // Only the five flight-knowledge answers are sent to the AI service.
-  } else if (missingAviationAnswers) {
-    failures.push("تعذر العثور على إجابة واحدة أو أكثر من أسئلة الطيران الخمسة؛ يلزم مراجعة النموذج.");
+  if (Object.values(aviationAnswers).some(value => !value)) {
+    reviewNotes.push("بعض إجابات أسئلة الطيران غير موجودة أو لم يتم التعرف على عناوينها.");
+  }
+
+  const additionalAnswers = {};
+  for (const [key, value] of Object.entries(responses)) {
+    if (/email/i.test(String(key))) continue;
+    additionalAnswers[String(key)] = clean(value).slice(0, 1200);
   }
 
   let ai = null;
-  if (!failures.length) {
-    try {
-      ai = await evaluateWithAI(aviationAnswers);
-    } catch (error) {
-      console.error("AI evaluation unavailable:", error);
-      await sendResult(
-        client,
-        applicantId,
-        "تم استلام طلبك، لكن تعذر تقييم إجابات الطيران آليًا حاليًا. سيحتاج الطلب إلى مراجعة الإدارة.",
-        null
-      );
-      return;
-    }
+  try {
+    ai = await evaluateWithAI({ aviationAnswers, additionalAnswers });
+  } catch (error) {
+    console.error("AI evaluation unavailable:", error);
+    reviewNotes.push("تعذر تقييم الإجابات آليًا؛ يلزم تقييم الإدارة.");
   }
 
-  if (ai && ai.recommendation !== "pass") {
-    failures.push(...(ai.reasons.length ? ai.reasons : ["تحتاج إجابات الطيران إلى مراجعة إضافية."]));
-  }
+  if (ai && ai.recommendation === "fail") reviewNotes.push("تقييم أسئلة الطيران يشير إلى إجابات غير آمنة أو غير صحيحة؛ راجع التفاصيل.");
+  else if (ai && ai.recommendation === "review") reviewNotes.push("بعض الإجابات تحتاج مراجعة بشرية.");
 
-  const accepted = failures.length === 0 && ai && ai.score >= 7;
-  const decision = accepted ? "مقبول مبدئيًا" : "مرفوض";
-  const details = accepted
-    ? [`تقييم إجابات الطيران بواسطة AI: ${ai.score}/10`, "تم اجتياز الشروط الأساسية."]
-    : failures.length ? failures : ["لم يصل تقييم إجابات الطيران إلى الحد المطلوب (7/10)."];
+  const rejected = hardFailures.length > 0;
+  const needsReview = !rejected && (reviewNotes.length > 0 || !ai || ai.recommendation !== "pass" || ai.score < 7);
+  const decision = rejected ? "مرفوض - شرط أساسي" : needsReview ? "مراجعة إدارية" : "مقبول مبدئيًا";
+  const details = [
+    ...hardFailures.map(x => "شرط أساسي: " + x),
+    ...reviewNotes,
+    ...(ai ? [
+      "تقييم أسئلة الطيران: " + ai.score + "/10 (" + ai.recommendation + ")",
+      ...ai.reasons.slice(0, 5),
+      ...ai.question_feedback.slice(0, 5).map((x, i) => "سؤال الطيران " + (i + 1) + ": " + x),
+      ...ai.other_answers_summary.slice(0, 3)
+    ] : [])
+  ];
 
-  const summary = [
-    `**نتيجة تقديم Karen Flight: ${decision}**`,
-    applicantId ? `المتقدم: <@${applicantId}>` : "تعذر تحديد Discord User ID.",
-    ...details.map(item => `• ${String(item).slice(0, 400)}`),
+  const allAnswers = Object.entries(additionalAnswers)
+    .map(([key, value]) => "**" + key + "**\n" + (value || "—"))
+    .join("\n\n");
+  const description = [
+    applicantId ? "المتقدم: <@" + applicantId + ">" : "تعذر تحديد Discord User ID.",
+    "**العمر:** " + (ageText || "غير موجود") + " | **PTFS:** " + (playtimeText || "غير موجود") + " | **النشاط:** " + (activityText || "غير موجود"),
+    "",
+    "**ملاحظات ونتيجة التقييم:**",
+    ...(details.length ? details.map(x => "• " + String(x).slice(0, 350)) : ["• اجتاز الشروط الأساسية والتقييم الآلي."]),
+    "",
+    "**إجابات النموذج:**",
+    allAnswers.slice(0, 1800),
+    "",
     "هذا تقييم مبدئي لتقديم مجتمع PTFS، وليس اعتمادًا أو تأهيلًا للطيران الحقيقي."
   ].join("\n");
 
   const embed = {
-    color: accepted ? 0x58A58C : 0xB84A4A,
-    title: `Karen Flight | ${decision}`,
-    description: summary.slice(0, 4000),
+    color: rejected ? 0xB84A4A : needsReview ? 0xD6A84B : 0x58A58C,
+    title: "Karen Flight | " + decision,
+    description: description.slice(0, 4000),
     timestamp: new Date().toISOString()
   };
-
-  await sendResult(client, applicantId, applicantId ? `<@${applicantId}>` : "طلب تقديم جديد", embed);
-  console.log("Application evaluated:", JSON.stringify({
-    applicantId: applicantId || null,
-    accepted,
-    score: ai?.score ?? null
-  }));
+  await sendResult(client, applicantId, applicantId ? "<@" + applicantId + ">" : "طلب تقديم جديد", embed);
+  console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision, score: ai ? ai.score : null }));
 }
