@@ -221,9 +221,11 @@ async function processApplication(client, payload) {
     additionalAnswers[String(key)] = clean(value).slice(0, 1200);
   }
 
+  const aiAnswers = Object.fromEntries(Object.entries(additionalAnswers).filter(([key]) => !/(email|roblox username|discord username|discord user id|discord id|timezone|country|age)/i.test(key)));
+
   let ai = null;
   try {
-    ai = await evaluateWithAI({ aviationAnswers, additionalAnswers });
+    ai = await evaluateWithAI({ aviationAnswers, additionalAnswers: aiAnswers });
   } catch (error) {
     console.error("AI evaluation unavailable:", error);
     reviewNotes.push("تعذر تقييم الإجابات آليًا؛ يلزم تقييم الإدارة.");
