@@ -1,7 +1,7 @@
 const http = require("http");
 const crypto = require("crypto");
 
-const RESULTS_CHANNEL_NAME = process.env.RESULTS_CHANNEL_NAME || "『 RESULTS 』";
+const RESULTS_CHANNEL_ID = "1577290240765333515";
 const AI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 function clean(value) {
@@ -43,6 +43,7 @@ async function evaluateWithAI(applicationData) {
   if (!apiKey) throw new Error("OPENAI_API_KEY is missing.");
   const system = [
     "You are reviewing an application for a Roblox/PTFS virtual airline community, not a real-world pilot licence.",
+    "The application form and all test questions are in English. Applicants may answer in English or Arabic. NEVER penalize, reject, lower the score, or request review because an answer is written in English, Arabic, mixed language, or has grammar/spelling mistakes. Judge only the meaning and correctness of the answer.",
     "Evaluate the five flight-operation answers using this answer key, accepting equivalent wording and safe reasonable answers:",
     "1. Hold short RWY 27: stop before the runway holding point and wait for further clearance.",
     "2. ATC says stop immediately during takeoff: comply and stop when safe.",
@@ -141,12 +142,12 @@ async function sendResultsChannel(client, applicantId, resultEmbed) {
   const guildId = process.env.GUILD_ID;
   const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : client.guilds.cache.first();
   const channel = guild
-    ? await guild.channels.fetch().then(channels => channels.find(item => item && item.name === RESULTS_CHANNEL_NAME && item.isTextBased())).catch(() => null)
+    ? await guild.channels.fetch(RESULTS_CHANNEL_ID).catch(() => null)
     : null;
-  if (channel) {
+  if (channel && channel.isTextBased()) {
     await channel.send({ embeds: [resultEmbed], allowedMentions: { parse: [] } });
   } else {
-    console.error("Results channel not found: " + RESULTS_CHANNEL_NAME);
+    console.error("Results channel not found or is not text-based: " + RESULTS_CHANNEL_ID);
   }
 }
 
@@ -324,7 +325,6 @@ async function processApplication(client, payload) {
     }
   }
 
-  await sendDecisionDM(client, applicantId, resultEmbed);
   await sendResultsChannel(client, applicantId, resultEmbed);
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision, score: ai ? ai.score : null }));
 }
