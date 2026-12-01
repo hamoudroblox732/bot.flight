@@ -30,12 +30,12 @@ function parseNumber(value) {
 
 function isYes(value) {
   const v = normalize(value);
-  return ["yes", "y", "نعم", "اي", "أيوه", "متاح", "اقدر", "استطيع", "available"].some(x => v.includes(normalize(x)));
+  return ["yes", "y", "نعم", "اي", "أيوه", "متاح", "اقدر", "استطيع", "available", "understand", "a little", "basic", "قليل", "افهم", "أفهم", "افهم شوي", "أفهم شوي"].some(x => v.includes(normalize(x)));
 }
 
 function isNo(value) {
   const v = normalize(value);
-  return ["no", "n", "لا", "غير متاح", "ما اقدر", "لا استطيع", "unavailable"].some(x => v.includes(normalize(x)));
+  return ["no", "n", "لا", "غير متاح", "ما اقدر", "لا استطيع", "unavailable", "do not understand", "ما افهم", "لا افهم"].some(x => v.includes(normalize(x)));
 }
 
 async function evaluateWithAI(responses) {
