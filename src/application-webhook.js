@@ -80,37 +80,50 @@ async function evaluateWithAI(applicationData) {
   return result;
 }
 
-async function sendResult(client, applicantId, resultEmbed) {
-  if (/^\d{15,22}$/.test(applicantId || "")) {
-    try {
-      const user = await client.users.fetch(applicantId);
-      await user.send({
-        embeds: [{
-          color: 0xA3A785,
-          title: "Karen Flight | Application Submitted",
-          description: "Your Pilot Application has been successfully submitted. The management team will review it and contact you when a decision has been made.",
-          timestamp: new Date().toISOString()
-        }]
-      });
-    } catch (error) {
-      console.warn("Could not send application confirmation DM:", error.message);
-    }
+async function sendSubmissionDM(client, applicantId) {
+  if (!/^\d{15,22}$/.test(applicantId || "")) return;
+  try {
+    const user = await client.users.fetch(applicantId);
+    await user.send({
+      embeds: [{
+        color: 0xA3A785,
+        title: "Karen Flight | Application Submitted",
+        description: "Your Pilot Application has been successfully submitted. The management team will review it and contact you when a decision has been made.",
+        timestamp: new Date().toISOString()
+      }]
+    });
+    return true;
+  } catch (error) {
+    console.warn("Could not send application confirmation DM:", error.message);
+    return false;
   }
+}
 
+async function sendDecisionDM(client, applicantId, resultEmbed) {
+  if (!/^\d{15,22}$/.test(applicantId || "")) return;
+  try {
+    const user = await client.users.fetch(applicantId);
+    await user.send({ embeds: [resultEmbed] });
+  } catch (error) {
+    console.warn("Could not send application decision DM:", error.message);
+  }
+}
+
+async function sendResultsChannel(client, applicantId, resultEmbed) {
   const guildId = process.env.GUILD_ID;
   const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : client.guilds.cache.first();
   const channel = guild
     ? await guild.channels.fetch().then(channels => channels.find(item => item && item.name === RESULTS_CHANNEL_NAME && item.isTextBased())).catch(() => null)
     : null;
-
   if (channel) {
-    await channel.send({
-      embeds: [resultEmbed],
-      allowedMentions: { parse: [] }
-    });
+    await channel.send({ embeds: [resultEmbed], allowedMentions: { parse: [] } });
   } else {
     console.error("Results channel not found: " + RESULTS_CHANNEL_NAME);
   }
+}
+
+function wait(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
 module.exports = function startApplicationWebhook(client) {
@@ -258,6 +271,9 @@ async function processApplication(client, payload) {
     ],
     timestamp: new Date().toISOString()
   };
-  await sendResult(client, applicantId, resultEmbed);
+  await sendSubmissionDM(client, applicantId);
+  await wait(180000);
+  await sendDecisionDM(client, applicantId, resultEmbed);
+  await sendResultsChannel(client, applicantId, resultEmbed);
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision, score: ai ? ai.score : null }));
 }
