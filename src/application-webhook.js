@@ -80,32 +80,36 @@ async function evaluateWithAI(applicationData) {
   return result;
 }
 
-async function sendResult(client, applicantId, content, embed) {
-  let dmSent = false;
-  if (/^\d{15,22}$/.test(applicantId)) {
+async function sendResult(client, applicantId, resultEmbed) {
+  if (/^\d{15,22}$/.test(applicantId || "")) {
     try {
       const user = await client.users.fetch(applicantId);
-      await user.send({ content, embeds: embed ? [embed] : [] });
-      dmSent = true;
+      await user.send({
+        embeds: [{
+          color: 0xA3A785,
+          title: "Karen Flight | Application Submitted",
+          description: "Your Pilot Application has been successfully submitted. The management team will review it and contact you when a decision has been made.",
+          timestamp: new Date().toISOString()
+        }]
+      });
     } catch (error) {
-      console.warn("Could not DM applicant:", error.message);
+      console.warn("Could not send application confirmation DM:", error.message);
     }
   }
 
   const guildId = process.env.GUILD_ID;
   const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : client.guilds.cache.first();
   const channel = guild
-    ? guild.channels.cache.find(item => item.name === RESULTS_CHANNEL_NAME && item.isTextBased())
+    ? await guild.channels.fetch().then(channels => channels.find(item => item && item.name === RESULTS_CHANNEL_NAME && item.isTextBased())).catch(() => null)
     : null;
 
   if (channel) {
     await channel.send({
-      content: dmSent ? content : `${content}\nتعذر إرسال رسالة خاصة للمتقدم.`,
-      embeds: embed ? [embed] : [],
+      embeds: [resultEmbed],
       allowedMentions: { parse: [] }
     });
   } else {
-    console.error(`Results channel "${RESULTS_CHANNEL_NAME}" was not found. Result: ${content}`);
+    console.error("Results channel not found: " + RESULTS_CHANNEL_NAME);
   }
 }
 
@@ -237,39 +241,23 @@ async function processApplication(client, payload) {
   const rejected = hardFailures.length > 0;
   const needsReview = !rejected && (reviewNotes.length > 0 || !ai || ai.recommendation !== "pass" || ai.score < 7);
   const decision = rejected ? "مرفوض - شرط أساسي" : needsReview ? "مراجعة إدارية" : "مقبول مبدئيًا";
-  const details = [
-    ...hardFailures.map(x => "شرط أساسي: " + x),
-    ...reviewNotes,
-    ...(ai ? [
-      "تقييم أسئلة الطيران: " + ai.score + "/10 (" + ai.recommendation + ")",
-      ...ai.reasons.slice(0, 5),
-      ...ai.question_feedback.slice(0, 5).map((x, i) => "سؤال الطيران " + (i + 1) + ": " + x),
-      ...ai.other_answers_summary.slice(0, 3)
-    ] : [])
-  ];
-
-  const allAnswers = Object.entries(additionalAnswers)
-    .map(([key, value]) => "**" + key + "**\n" + (value || "—"))
-    .join("\n\n");
-  const description = [
-    applicantId ? "المتقدم: <@" + applicantId + ">" : "تعذر تحديد Discord User ID.",
-    "**العمر:** " + (ageText || "غير موجود") + " | **PTFS:** " + (playtimeText || "غير موجود") + " | **النشاط:** " + (activityText || "غير موجود"),
-    "",
-    "**ملاحظات ونتيجة التقييم:**",
-    ...(details.length ? details.map(x => "• " + String(x).slice(0, 350)) : ["• اجتاز الشروط الأساسية والتقييم الآلي."]),
-    "",
-    "**إجابات النموذج:**",
-    allAnswers.slice(0, 1800),
-    "",
-    "هذا تقييم مبدئي لتقديم مجتمع PTFS، وليس اعتمادًا أو تأهيلًا للطيران الحقيقي."
-  ].join("\n");
-
-  const embed = {
+  const mainReason = hardFailures[0]
+    || (reviewNotes.length ? reviewNotes[0] : "")
+    || (ai && ai.reasons.length ? String(ai.reasons[0]) : "")
+    || "All basic requirements and application answers met the review criteria.";
+  const status = rejected ? "Application Denied" : needsReview ? "Application Under Review" : "Application Accepted";
+  const resultEmbed = {
     color: rejected ? 0xB84A4A : needsReview ? 0xD6A84B : 0x58A58C,
-    title: "Karen Flight | " + decision,
-    description: description.slice(0, 4000),
+    title: "Karen Flight | " + status,
+    fields: [
+      { name: "Application Type", value: "Pilot Application", inline: true },
+      { name: "Applicant", value: applicantId ? "<@" + applicantId + ">" : "Unknown", inline: true },
+      ...(rejected || needsReview
+        ? [{ name: "Reason", value: String(mainReason).slice(0, 900) }]
+        : [{ name: "Next Step", value: "Pilot Training" }])
+    ],
     timestamp: new Date().toISOString()
   };
-  await sendResult(client, applicantId, applicantId ? "<@" + applicantId + ">" : "طلب تقديم جديد", embed);
+  await sendResult(client, applicantId, resultEmbed);
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision, score: ai ? ai.score : null }));
 }
