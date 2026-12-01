@@ -459,6 +459,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 require("./server-setup")(client);
+require("./application-webhook")(client);
 
 client.login(process.env.DISCORD_TOKEN);
 
