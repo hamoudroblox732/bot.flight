@@ -309,7 +309,7 @@ async function processApplication(client, payload) {
       resultEmbed.fields = resultEmbed.fields.filter(field => field.name !== "Next Step");
       resultEmbed.fields.push({
         name: "Assigned Roles",
-        value: assignedRoles.join("\\n")
+        value: assignedRoles.join("\n")
       });
     } catch (error) {
       console.error("Could not assign accepted pilot roles:", error);
