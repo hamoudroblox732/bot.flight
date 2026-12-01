@@ -15,6 +15,7 @@ const commands = [
   new SlashCommandBuilder().setName("setup-first-officer").setDescription("Create the private First Officer category and rooms").setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("delete-server-channels").setDescription("Delete all manageable server channels after confirmation").setDMPermission(false).toJSON(),
 
+  new SlashCommandBuilder().setName("sync-channel-role-permissions").setDescription("Sync each department channel permissions with its staff roles").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("admin-channel-permissions").setDescription("تعديل صلاحيات الإدارة والرياكشنات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("application-panel").setDescription("إرسال لوحة التقديمات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON(),
   new SlashCommandBuilder().setName("ticket-panel").setDescription("إرسال لوحة فتح التكتات").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).setDMPermission(false).toJSON()
