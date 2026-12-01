@@ -191,14 +191,87 @@ function attach(client) {
         ];
 
         const createdRoles = [];
+        const roles = new Map();
         for (const def of quickRoles) {
           const existed = interaction.guild.roles.cache.find(role => role.name === def.name);
-          await ensureRole(interaction.guild, def);
+          const role = await ensureRole(interaction.guild, def);
+          roles.set(def.name, role);
           if (!existed) createdRoles.push(def.name);
         }
 
+        const categoryName = "『 FIRST OFFICER 』";
+        let category = interaction.guild.channels.cache.find(channel =>
+          channel.type === ChannelType.GuildCategory && channel.name === categoryName
+        );
+
+        const allowedRoleNames = [
+          "Owner", "Administration", "Management", "Chief Executive Officer",
+          "Deputy CEO", "Chief Operating Officer", "Head of Flight Operations",
+          "First Officer", "Pilot Instructor"
+        ];
+        const overwrites = [
+          { id: interaction.guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] }
+        ];
+        for (const name of allowedRoleNames) {
+          const role = interaction.guild.roles.cache.find(item => item.name === name);
+          if (role) {
+            overwrites.push({
+              id: role.id,
+              allow: [
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.ReadMessageHistory,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.Connect,
+                PermissionFlagsBits.Speak
+              ]
+            });
+          }
+        }
+
+        let categoryCreated = false;
+        if (!category) {
+          category = await interaction.guild.channels.create({
+            name: categoryName,
+            type: ChannelType.GuildCategory,
+            permissionOverwrites: overwrites,
+            reason: "Create First Officer department rooms"
+          });
+          categoryCreated = true;
+        } else {
+          await category.permissionOverwrites.set(overwrites, "Update First Officer department permissions");
+        }
+
+        const roomDefinitions = [
+          { name: "『first-officer-chat』", type: ChannelType.GuildText },
+          { name: "『first-officer-notices』", type: ChannelType.GuildText },
+          { name: "『first-officer-resources』", type: ChannelType.GuildText },
+          { name: "『first-officer-reports』", type: ChannelType.GuildText },
+          { name: "『first-officer-lounge』", type: ChannelType.GuildVoice }
+        ];
+
+        const createdRooms = [];
+        for (const room of roomDefinitions) {
+          const exists = interaction.guild.channels.cache.find(channel =>
+            channel.parentId === category.id &&
+            channel.name === room.name &&
+            channel.type === room.type
+          );
+          if (!exists) {
+            await interaction.guild.channels.create({
+              name: room.name,
+              type: room.type,
+              parent: category.id,
+              reason: "Create First Officer department rooms"
+            });
+            createdRooms.push(room.name);
+          }
+        }
+
         return interaction.editReply(
-          `Done. Created or checked roles: Pilot, First Officer, and Cabin Crew.\nNew roles created: ${createdRoles.length ? createdRoles.join(", ") : "None"}.`
+          "First Officer department setup complete.\n" +
+          "Category: " + categoryName + (categoryCreated ? " (created)" : " (already existed)") + "\n" +
+          "Rooms created: " + (createdRooms.length ? createdRooms.join(", ") : "None; all rooms already existed.") + "\n" +
+          "Roles created: " + (createdRoles.length ? createdRoles.join(", ") : "None.")
         );
       } catch (error) {
         console.error("First Officer setup failed:", error);
