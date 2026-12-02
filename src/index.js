@@ -433,28 +433,48 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 
   if (interaction.commandName === "admin-channel-permissions") {
-    if (!interaction.inGuild() || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return interaction.reply({ content: "تحتاج صلاحية Manage Server.", ephemeral: true });
+    if (!interaction.inGuild() || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+      return interaction.reply({ content: "تحتاج صلاحية Manage Server.", ephemeral: true });
+    }
+
     await interaction.deferReply({ ephemeral: true });
+
     try {
-      await interaction.guild.channels.fetch();
-      await interaction.guild.roles.fetch();
-      const adminRole = interaction.guild.roles.cache.find(role => role.name === "Administration");
-      if (!adminRole) return interaction.editReply({ content: "ما لقيت رول Administration." });
-      const restrictedAdmin = ["القوانين", "الرتب", "التقديم", "خاص"];
-      const reactionAllowed = ["الشات", "الصور", "الاساله", "الأسئلة"];
-      let changed = 0, failed = 0;
-      for (const channel of interaction.guild.channels.cache.values()) {
-        if (!channel.isTextBased() || channel.isThread()) continue;
-        const adminCanSpeak = !restrictedAdmin.some(key => channel.name.includes(key));
-        const everyoneCanReact = reactionAllowed.some(key => channel.name.includes(key));
+      const guild = interaction.guild;
+      await guild.channels.fetch();
+
+      const targets = guild.channels.cache.filter((channel) =>
+        typeof channel.isThread === "function" ? !channel.isThread() : false
+      );
+
+      let updated = 0;
+      let failed = 0;
+
+      for (const channel of targets.values()) {
         try {
-          await channel.permissionOverwrites.edit(adminRole, { SendMessages: adminCanSpeak, AddReactions: adminCanSpeak, ReadMessageHistory: true }, { reason: "Karen Flight permissions" });
-          await channel.permissionOverwrites.edit(interaction.guild.roles.everyone, { AddReactions: everyoneCanReact }, { reason: "Karen Flight reaction permissions" });
-          changed++;
-        } catch (e) { failed++; console.error("Permissions update failed", channel.name, e); }
+          await channel.permissionOverwrites.edit(guild.roles.everyone, {
+            ManageChannels: false,
+            CreatePublicThreads: false,
+            CreatePrivateThreads: false
+          }, {
+            reason: "Disable Manage Channels and public/private thread creation for @everyone"
+          });
+          updated++;
+        } catch (error) {
+          failed++;
+          console.error(`Could not update @everyone permissions in ${channel.name} (${channel.id}):`, error);
+        }
       }
-      return interaction.editReply({ content: `تم تحديث صلاحيات الإدارة والرياكشنات في ${changed} روم. تعذر تعديل ${failed}.` });
-    } catch (e) { console.error(e); return interaction.editReply({ content: "صار خطأ أثناء تعديل الصلاحيات. تأكد أن البوت يملك Manage Channels." }); }
+
+      return interaction.editReply({
+        content: `تم قفل Manage Channels وإنشاء الثريدات العامة والخاصة عن @everyone في ${updated} روم. تعذر تعديل ${failed} روم.`
+      });
+    } catch (error) {
+      console.error("admin-channel-permissions error:", error);
+      return interaction.editReply({
+        content: "صار خطأ أثناء تعديل الصلاحيات. تأكد أن البوت يملك Manage Channels."
+      });
+    }
   }
 });
 
