@@ -24,7 +24,12 @@ function getField(responses, tests) {
 }
 
 function parseNumber(value) {
-  const match = String(value || "").replace(/,/g, "").match(/\d+(?:\.\d+)?/);
+  const normalized = String(value || "")
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٬،,]/g, "")
+    .trim();
+  const match = normalized.match(/\d+(?:\.\d+)?/);
   return match ? Number(match[0]) : NaN;
 }
 
