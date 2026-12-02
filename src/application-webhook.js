@@ -253,9 +253,8 @@ async function processApplication(client, payload) {
   if (!voiceText) reviewNotes.push("لم يتم العثور على إجابة توفر المكالمات الصوتية.");
   else if (isNo(voiceText)) hardFailures.push("المتقدم ذكر أنه لا يستطيع الانضمام للمكالمات الصوتية.");
   else if (!isYes(voiceText)) reviewNotes.push("إجابة المكالمات الصوتية غير واضحة.");
-  if (!arabicText) reviewNotes.push("لم يتم العثور على إجابة شرط فهم العربية.");
-  else if (isNo(arabicText)) hardFailures.push("المتقدم لا يفهم العربية.");
-  else if (!isYes(arabicText)) reviewNotes.push("إجابة فهم العربية غير واضحة.");
+  // Arabic-language awareness is informational only and must never reject or delay an application.
+  // Applicants are evaluated on the aviation answers and the other published eligibility requirements.
 
   if (Object.values(aviationAnswers).some(value => !value)) {
     reviewNotes.push("بعض إجابات أسئلة الطيران غير موجودة أو لم يتم التعرف على عناوينها.");
