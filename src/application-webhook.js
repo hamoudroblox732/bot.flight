@@ -257,7 +257,7 @@ async function processApplication(client, payload) {
     }
   }
 
-  if (finalDecision === "مقبول مبدئيًا") {
+  if (status === "Application Accepted") {
     const answerFields = Object.entries(responses).map(([question, answer]) => ({
       name: String(question).slice(0, 256) || "Answer",
       value: (clean(answer) || "—").slice(0, 1024),
