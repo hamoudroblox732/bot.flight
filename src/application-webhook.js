@@ -214,6 +214,24 @@ async function processApplication(client, payload) {
 
   // Arabic-language awareness and free-text ATC answers are not automatically graded.
 
+  console.log("Application evaluation details:", JSON.stringify({
+    applicantId: applicantId || null,
+    matchedAnswers: {
+      age: ageText || null,
+      playtime: playtimeText || null,
+      activity: activityText || null,
+      voice: voiceText || null
+    },
+    parsedValues: {
+      age: Number.isFinite(age) ? age : null,
+      playtimeMinutes: Number.isFinite(minutes) ? minutes : null,
+      activity: Number.isFinite(activity) ? activity : null
+    },
+    failures,
+    reviewNotes,
+    receivedQuestionNames: Object.keys(responses)
+  }));
+
   const rejected = failures.length > 0;
   const needsReview = !rejected && reviewNotes.length > 0;
   const decision = rejected ? "مرفوض - شرط أساسي" : needsReview ? "مراجعة إدارية" : "مقبول مبدئيًا";
