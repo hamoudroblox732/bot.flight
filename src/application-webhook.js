@@ -107,7 +107,12 @@ async function sendResultsChannel(client, applicantId, resultEmbed) {
     ? await guild.channels.fetch(RESULTS_CHANNEL_ID).catch(() => null)
     : null;
   if (channel && channel.isTextBased()) {
-    await channel.send({ embeds: [resultEmbed], allowedMentions: { parse: [] } });
+    const validApplicantId = /^\\d{15,22}$/.test(applicantId || "");
+    await channel.send({
+      content: validApplicantId ? `<@${applicantId}>` : "",
+      embeds: [resultEmbed],
+      allowedMentions: validApplicantId ? { users: [applicantId] } : { parse: [] }
+    });
   } else {
     console.error("Results channel not found or is not text-based: " + RESULTS_CHANNEL_ID);
   }
