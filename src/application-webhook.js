@@ -79,7 +79,7 @@ async function assignAcceptedPilotRoles(client, applicantId) {
     : client.guilds.cache.first();
 
   if (!guild) throw new Error("Application guild could not be found.");
-  if (!/^\\d{15,22}$/.test(applicantId || "")) {
+  if (!/^\d{15,22}$/.test(applicantId || "")) {
     throw new Error("Applicant Discord ID is missing or invalid.");
   }
 
@@ -107,12 +107,7 @@ async function sendResultsChannel(client, applicantId, resultEmbed) {
     ? await guild.channels.fetch(RESULTS_CHANNEL_ID).catch(() => null)
     : null;
   if (channel && channel.isTextBased()) {
-    const validApplicantId = /^\\d{15,22}$/.test(applicantId || "");
-    await channel.send({
-      content: validApplicantId ? `<@${applicantId}>` : "",
-      embeds: [resultEmbed],
-      allowedMentions: validApplicantId ? { users: [applicantId] } : { parse: [] }
-    });
+    await channel.send({ embeds: [resultEmbed] });
   } else {
     console.error("Results channel not found or is not text-based: " + RESULTS_CHANNEL_ID);
   }
@@ -262,6 +257,14 @@ async function processApplication(client, payload) {
     }
   }
 
-  await sendResultsChannel(client, applicantId, resultEmbed);
+  if (finalDecision === "مقبول مبدئيًا") {
+    const answerFields = Object.entries(responses).map(([question, answer]) => ({
+      name: String(question).slice(0, 256) || "Answer",
+      value: (clean(answer) || "—").slice(0, 1024),
+      inline: false
+    }));
+    resultEmbed.fields = [...resultEmbed.fields, ...answerFields].slice(0, 25);
+    await sendResultsChannel(client, applicantId, resultEmbed);
+  }
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision }));
 }
