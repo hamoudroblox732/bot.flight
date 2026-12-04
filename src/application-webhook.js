@@ -2,6 +2,7 @@ const http = require("http");
 const crypto = require("crypto");
 
 const RESULTS_CHANNEL_ID = "1577290240765333515";
+const MANAGEMENT_ANSWERS_CHANNEL_ID = "1576725169852907681";
 const AI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 function clean(value) {
@@ -112,16 +113,53 @@ async function assignAcceptedPilotRoles(client, applicantId) {
   return ["Pilot Trainee", "Stage 1 Trainee"];
 }
 
-async function sendResultsChannel(client, applicantId, resultEmbed) {
+async function getApplicationChannel(client, channelId, label) {
   const guildId = process.env.GUILD_ID;
   const guild = guildId ? await client.guilds.fetch(guildId).catch(() => null) : client.guilds.cache.first();
-  const channel = guild
-    ? await guild.channels.fetch(RESULTS_CHANNEL_ID).catch(() => null)
-    : null;
-  if (channel && channel.isTextBased()) {
-    await channel.send({ embeds: [resultEmbed] });
-  } else {
-    console.error("Results channel not found or is not text-based: " + RESULTS_CHANNEL_ID);
+  const channel = guild ? await guild.channels.fetch(channelId).catch(() => null) : null;
+  if (!channel || !channel.isTextBased()) {
+    console.error(label + " channel not found or is not text-based: " + channelId);
+    return null;
+  }
+  return channel;
+}
+
+async function sendAcceptanceAnnouncement(client, applicantId, embed) {
+  const channel = await getApplicationChannel(client, RESULTS_CHANNEL_ID, "Results");
+  if (!channel) return;
+  await channel.send({
+    content: applicantId ? "<@" + applicantId + ">" : "",
+    allowedMentions: applicantId ? { users: [applicantId] } : { parse: [] },
+    embeds: [embed]
+  });
+}
+
+async function sendManagementAnswers(client, applicantId, responses) {
+  const channel = await getApplicationChannel(client, MANAGEMENT_ANSWERS_CHANNEL_ID, "Management answers");
+  if (!channel) return;
+
+  const answerFields = Object.entries(responses).map(([question, answer]) => ({
+    name: String(question).slice(0, 256) || "Answer",
+    value: (clean(answer) || "—").slice(0, 1024),
+    inline: false
+  }));
+
+  const chunks = [];
+  for (let i = 0; i < answerFields.length; i += 23) {
+    chunks.push(answerFields.slice(i, i + 23));
+  }
+  if (!chunks.length) chunks.push([]);
+
+  for (let i = 0; i < chunks.length; i++) {
+    await channel.send({
+      embeds: [{
+        color: 0xA3A785,
+        title: "Karen Flight | Pilot Application Answers" + (chunks.length > 1 ? " (" + (i + 1) + "/" + chunks.length + ")" : ""),
+        description: "Applicant: " + (applicantId ? "<@" + applicantId + ">" : "Unknown"),
+        fields: chunks[i],
+        timestamp: new Date().toISOString()
+      }]
+    });
   }
 }
 
@@ -288,13 +326,8 @@ async function processApplication(client, payload) {
   }
 
   if (status === "Application Accepted") {
-    const answerFields = Object.entries(responses).map(([question, answer]) => ({
-      name: String(question).slice(0, 256) || "Answer",
-      value: (clean(answer) || "—").slice(0, 1024),
-      inline: false
-    }));
-    resultEmbed.fields = [...resultEmbed.fields, ...answerFields].slice(0, 25);
-    await sendResultsChannel(client, applicantId, resultEmbed);
+    await sendAcceptanceAnnouncement(client, applicantId, resultEmbed);
+    await sendManagementAnswers(client, applicantId, responses);
   }
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision }));
 }
