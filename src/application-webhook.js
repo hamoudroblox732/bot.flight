@@ -16,9 +16,21 @@ function normalize(value) {
 
 function getField(responses, tests) {
   const entries = Object.entries(responses || {});
+  const normalizedTests = tests.map(test => normalize(test)).filter(Boolean);
+
+  // Prefer exact question-title matches so short labels like "Age"
+  // cannot accidentally match words such as "language".
   for (const [key, value] of entries) {
-    const normalized = normalize(key);
-    if (tests.some(test => normalized.includes(normalize(test)))) return clean(value);
+    const normalizedKey = normalize(key);
+    if (normalizedTests.includes(normalizedKey)) return clean(value);
+  }
+
+  // Only allow partial matching for longer, distinctive question labels.
+  for (const [key, value] of entries) {
+    const normalizedKey = normalize(key);
+    if (normalizedTests.some(test => test.length >= 8 && normalizedKey.includes(test))) {
+      return clean(value);
+    }
   }
   return "";
 }
