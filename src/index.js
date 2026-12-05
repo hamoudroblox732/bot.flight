@@ -434,7 +434,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         new ButtonBuilder()
           .setLabel("Apply Now")
           .setStyle(ButtonStyle.Link)
-          .setURL("https://forms.gle/oLxUDsLGJkV4wMUEA")
+          .setURL("https://docs.google.com/forms/d/e/1FAIpQLSccSF7hxSRFw_RBqkGsx-IeTweekh8WXqz6WqnvYQkocdiUrQ/viewform?usp=publish-editor")
       );
     await interaction.channel.send({
       components: [section],
