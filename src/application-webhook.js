@@ -325,9 +325,11 @@ async function processApplication(client, payload) {
     }
   }
 
-  // Send every final decision to Discord, including rejected and under-review applications.
+  // All decisions go to the public results channel; only accepted applicants are reported to management.
   await sendAcceptanceAnnouncement(client, applicantId, resultEmbed);
-  await sendManagementAnswers(client, applicantId, responses);
+  if (finalDecision === "مقبول مبدئيًا") {
+    await sendManagementAnswers(client, applicantId, responses);
+  }
 
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision }));
 }
