@@ -300,6 +300,7 @@ async function processApplication(client, payload) {
     ],
     timestamp: new Date().toISOString()
   };
+  await sendSubmissionDM(client, applicantId);
   await wait(180000);
 
   let finalDecision = decision;
