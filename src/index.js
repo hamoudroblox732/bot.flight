@@ -434,7 +434,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         new ButtonBuilder()
           .setLabel("Apply Now")
           .setStyle(ButtonStyle.Link)
-          .setURL("https://proxy.link.app/198886819888/forms.gle/oLxUDsLGJkV4wMUEA")
+          .setURL("https://forms.gle/oLxUDsLGJkV4wMUEA")
       );
     await interaction.channel.send({
       components: [section],
