@@ -13,7 +13,10 @@ const {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
-  StringSelectMenuBuilder
+  StringSelectMenuBuilder,
+  SectionBuilder,
+  TextDisplayBuilder,
+  MessageFlags
 } = require("discord.js");
 
 const required = ["DISCORD_TOKEN", "CLIENT_ID"];
@@ -421,14 +424,22 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inGuild() || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       return interaction.reply({ content: "تحتاج صلاحية Manage Server.", ephemeral: true });
     }
-    const embed = new EmbedBuilder()
-      .setColor(0xA3A785)
-      .setTitle("التقديمات • Karen Flight")
-      .setDescription("إذا تبي تنضم إلى طاقم Karen Flight، اضغط الزر بالأسفل واختر القسم ثم عبّئ الاستمارة.");
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("kf-apply-start").setLabel("بدء التقديم").setStyle(ButtonStyle.Success).setEmoji("📝")
-    );
-    await interaction.channel.send({ embeds: [embed], components: [row] });
+    const section = new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          "## Pilot Applications | Karen Flight\nInterested in joining the Karen Flight team? Read the application requirements and submit your application using the button beside this message."
+        )
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setLabel("Apply Now")
+          .setStyle(ButtonStyle.Link)
+          .setURL("https://proxy.link.app/198886819888/forms.gle/oLxUDsLGJkV4wMUEA")
+      );
+    await interaction.channel.send({
+      components: [section],
+      flags: MessageFlags.IsComponentsV2
+    });
     return interaction.reply({ content: "تم إرسال لوحة التقديمات في هذا الروم.", ephemeral: true });
   }
 
