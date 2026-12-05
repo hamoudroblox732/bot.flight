@@ -325,9 +325,10 @@ async function processApplication(client, payload) {
     }
   }
 
-  if (status === "Application Accepted") {
-    await sendAcceptanceAnnouncement(client, applicantId, resultEmbed);
-    await sendManagementAnswers(client, applicantId, responses);
-  }
+  // Send every final decision to Discord, including rejected and under-review applications.
+  await sendAcceptanceAnnouncement(client, applicantId, resultEmbed);
+  await sendManagementAnswers(client, applicantId, responses);
+  await sendDecisionDM(client, applicantId, resultEmbed);
+
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision }));
 }
