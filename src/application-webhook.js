@@ -300,7 +300,6 @@ async function processApplication(client, payload) {
     ],
     timestamp: new Date().toISOString()
   };
-  await sendSubmissionDM(client, applicantId);
   await wait(180000);
 
   let finalDecision = decision;
@@ -328,7 +327,6 @@ async function processApplication(client, payload) {
   // Send every final decision to Discord, including rejected and under-review applications.
   await sendAcceptanceAnnouncement(client, applicantId, resultEmbed);
   await sendManagementAnswers(client, applicantId, responses);
-  await sendDecisionDM(client, applicantId, resultEmbed);
 
   console.log("Application evaluated:", JSON.stringify({ applicantId: applicantId || null, decision: finalDecision }));
 }
